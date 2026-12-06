@@ -70,7 +70,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() { super.onResume(); refresh() }
 
-    override fun onRequestPermissionsResult(rc: Int, p: Array<out String>, r: IntArray) {
+    override fun onRequestPermissionsResult(rc: Int, p: Array<String>, r: IntArray) {
         super.onRequestPermissionsResult(rc, p, r); refresh()
     }
 
