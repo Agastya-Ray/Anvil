@@ -1,5 +1,7 @@
 name: build
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -17,3 +19,11 @@ jobs:
         with:
           name: force5g-apk
           path: app/build/outputs/apk/release/*.apk
+      - run: cp app/build/outputs/apk/release/app-release.apk 5G-Lock.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: force5g-latest
+          name: 5G Lock (latest build)
+          target_commitish: force5g
+          files: 5G-Lock.apk
+          make_latest: false
