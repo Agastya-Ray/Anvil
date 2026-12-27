@@ -46,7 +46,7 @@ await step('Android apps helper', async () => {
   const uid = (users().match(/UserInfo\{(\d+):Dabba/) || [])[1];
   press(/^Copy an app from this phone$/); await wait(3000); ok('copy list opens', press(/^Dabba$/)); await wait(5000); say('copy');
   press(/^Open settings$/); await wait(3000); press(/^Allow from this source$/); await wait(1500); adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); await wait(15000); say('copy'); press(/^Install$/); await until(() => /Done\. It is/.test(ui()), 60000); say('copy');
-  ok('an app is copied into the space', /Done\. It is/.test(ui())); press(/^Done$/); await wait(3000);
+  if (!ok('an app is copied into the space', /Done\. It is/.test(ui()))) console.log(adb('logcat', '-d').split('\n').filter(l => /PackageInstaller|PackageManager|Verif|INSTALL_|Finsky|vending|dabba/i.test(l) && !/WindowManager/.test(l)).slice(-70).join('\n')); press(/^Done$/); await wait(3000);
   const inUser = () => adb('shell', 'pm', 'list', 'packages', '--user', uid, 'in.dabba.app'); ok('the copy is really installed there', /in\.dabba\.app$/m.test(inUser()));
   ok('the copy opens', press(/^Dabba$/) && await until(() => adb('shell', 'ps', '-A', '-o', 'USER,NAME').split('\n').some(l => l.startsWith('u' + uid + '_') && / in\.dabba\.app$/.test(l)), 20000));
   adb('shell', 'am', 'start', '-n', 'in.dabba.apps/.HomeActivity'); await wait(2500); if (!/Delete the space/.test(ui())) adb('shell', 'input', 'swipe', '500', '1800', '500', '600'); await wait(800); press(/^Delete the space$/); await wait(3000); say('delete'); press(/^delete$/i); ok('deleting the space removes it', await until(() => !/:Dabba:/.test(users()), 40000));
