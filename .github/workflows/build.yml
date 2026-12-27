@@ -3,6 +3,7 @@ on: [push, workflow_dispatch]
 permissions: {contents: read}
 jobs:
   iphone:
+    if: ${{ !contains(github.event.head_commit.message, '[helper]') }}
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -14,6 +15,8 @@ jobs:
         with: {name: Dabba-unsigned-ipa, path: Dabba-unsigned.ipa}
 
   android:
+    env:
+      ONLY: ${{ contains(github.event.head_commit.message, '[helper]') && 'helper' || '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:

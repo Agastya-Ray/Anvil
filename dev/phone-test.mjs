@@ -19,7 +19,7 @@ const tap = t => `[...document.querySelectorAll('button')].find(b=>b.innerText.i
 const slot = async id => until(() => { const x = adb('shell', 'run-as', 'in.dabba.app', 'cat', 'shared_prefs/slots.xml').match(new RegExp(`name="s(\\d)">${id}<`)); return x && 'in.dabba.app:s' + x[1]; }, 20000);
 const home = async () => { adb('shell', 'am', 'start', '-n', 'in.dabba.app/.MainActivity'); await wait(1500); return page('in.dabba.app'); };
 const boxes = () => JSON.parse(adb('shell', 'run-as', 'in.dabba.app', 'cat', 'files/boxes.json') || '[]');
-const step = async (n, f) => { try { await f(); } catch (e) { ok(n + ' (' + e.message + ')', false); } };
+const step = async (n, f) => { if (process.env.ONLY && !n.includes(process.env.ONLY)) return; try { await f(); } catch (e) { ok(n + ' (' + e.message + ')', false); } };
 
 await step('main app', async () => {
   let h = await home(); ok('home opens and reaches native code', await until(async () => (await h.js("document.querySelector('#count').textContent")).length > 5));
@@ -39,10 +39,10 @@ await step('two logins', async () => {
 await step('Android apps helper', async () => {
   const ui = () => { adb('shell', 'uiautomator', 'dump', '/sdcard/u.xml'); return adb('shell', 'cat', '/sdcard/u.xml'); };
   const press = re => { const n = [...ui().matchAll(/<node [^>]*>/g)].map(x => x[0]).find(x => re.test((x.match(/ text="([^"]*)"/) || [])[1] || '') && /enabled="true"/.test(x)); if (!n) return false; const [a, b, c, d] = n.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number); adb('shell', 'input', 'tap', (a + c) / 2 + '', (b + d) / 2 + ''); return true; };
-  adb('shell', 'am', 'start', '-n', 'in.dabba.apps/.HomeActivity'); await wait(3000); ok('helper opens', /Android apps/.test(ui())); if (!ok('phone allows a space', press(/^Make the space$/i))) return;
+  adb('shell', 'am', 'start', '-n', 'in.dabba.apps/.HomeActivity'); await wait(3000); ok('helper opens', /Android apps/.test(ui())); adb('logcat', '-c'); if (!ok('phone allows a space', press(/^Make the space$/i))) return; await wait(6000); console.log(adb('logcat', '-d').split('\n').filter(l => !/uiautomator|AndroidRuntime/.test(l) && (/provision|dabba|admin|DevicePol/i.test(l) || / [EF] /.test(l))).slice(0, 120).join('\n'));
   const say = l => console.log(l, JSON.stringify([...ui().matchAll(/ text="([^"]+)"/g)].map(x => x[1]).slice(0, 14))); let last = '';
   const users = () => adb('shell', 'pm', 'list', 'users'); for (let i = 0; i < 40; i++) { await wait(4000); if (i % 4 === 0) shot('setup-' + i); const now = ui().replace(/[\d]/g, ''); if (now !== last) { last = now; say('setup ' + i); } if (/Delete the space/.test(ui())) break; press(/^(accept.*|agree.*|next|continue|done|ok)$/i); }
-  adb('shell', 'am', 'start', '-n', 'in.dabba.apps/.HomeActivity'); const made = ok('space is made', await until(() => /Delete the space/.test(ui()), 30000)); console.log(users()); if (!made) { say('helper'); console.log(adb('logcat', '-d').split('\n').filter(l => /ManagedProv|DevicePolicy|dabba|AndroidRuntime|ProfileOwner/i.test(l)).slice(-90).join('\n')); return; }
+  adb('shell', 'am', 'start', '-n', 'in.dabba.apps/.HomeActivity'); const made = ok('space is made', await until(() => /Delete the space/.test(ui()), 30000)); console.log(users()); if (!made) { say('helper'); return; }
   press(/^Copy an app from this phone$/); await wait(3000); ok('copy list opens', press(/^Dabba$/)); await wait(6000); for (let i = 0; i < 10 && !/Done\. It is/.test(ui()); i++) { shot('copy-' + i); say('copy ' + i); press(/^(install|allow from this source|settings|continue|ok)$/i); await wait(4000); }
   ok('an app is copied into the space', /Done\. It is/.test(ui())); 
 });
