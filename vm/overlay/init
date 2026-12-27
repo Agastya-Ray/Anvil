@@ -1,0 +1,26 @@
+#!/bin/sh
+export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+mkdir -p /dev/pts /run /tmp /files
+mount -t devpts devpts /dev/pts
+chmod 1777 /tmp
+for m in netfs 9pnet 9pnet_virtio 9p failover net_failover virtio_net; do
+  insmod /usr/local/lib/v86-modules/$m.ko
+done
+mount -t 9p -o trans=virtio,version=9p2000.L,cache=none,access=client host9p /files
+hostname dabba
+ip link set lo up
+ip addr add 192.168.86.100/24 dev eth0
+ip link set eth0 up
+ip route add default via 192.168.86.1
+echo 'nameserver 192.168.86.1' > /etc/resolv.conf
+echo '127.0.0.1 localhost dabba' > /etc/hosts
+printf 'https://dl-cdn.alpinelinux.org/alpine/v3.21/main\nhttps://dl-cdn.alpinelinux.org/alpine/v3.21/community\n' > /etc/apk/repositories
+rm -f /usr/local/sbin/v86-agent
+/usr/local/bin/dabba-control &
+while :; do
+  cd /root
+  setsid -c /bin/bash -l </dev/ttyS0 >/dev/ttyS0 2>&1
+done

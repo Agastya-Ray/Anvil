@@ -1,0 +1,5 @@
+export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+export HOME=/root USER=root TERM=xterm-256color LANG=C.UTF-8 PAGER=less EDITOR=vi
+export PIP_BREAK_SYSTEM_PACKAGES=1 PIP_ROOT_USER_ACTION=ignore
+export PS1='\[\e[1;33m\]\w\[\e[0m\] # '
+alias ll='ls -la' python=python3 cls=clear

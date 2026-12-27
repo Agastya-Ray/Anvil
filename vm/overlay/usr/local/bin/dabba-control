@@ -1,0 +1,18 @@
+#!/bin/sh
+# Host -> guest helper on ttyS1. S=screen size, T=clock, R=fresh randomness.
+stty -F /dev/ttyS1 raw -echo
+exec 3<>/dev/ttyS1
+echo READY >&3
+while read -r op a b <&3; do
+  case "$op" in
+    S) stty -F /dev/ttyS0 cols "$a" rows "$b" ;;
+    T) date -s "@$a" >/dev/null 2>&1; echo CLOCK >&3 ;;
+    R) python3 - "$a" <<'PY'
+import sys,fcntl,struct,os
+d=bytes.fromhex(sys.argv[1]); f=os.open('/dev/random',os.O_RDWR)
+fcntl.ioctl(f,0x40085203,struct.pack('ii',len(d)*8,len(d))+d)
+fcntl.ioctl(f,0x5207)
+PY
+    echo SEEDED >&3 ;;
+  esac
+done

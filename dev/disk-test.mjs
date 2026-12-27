@@ -1,0 +1,8 @@
+import {createRequire} from 'module'; import path from 'path'; import fs from 'fs'; await import('./server.mjs');
+const {chromium} = createRequire(path.resolve('web/package.json'))('playwright-core'); const b = await chromium.launch({executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox']}), p = await b.newPage({viewport: {width: 412, height: 860}, deviceScaleFactor: 2});
+p.on('pageerror', e => console.log('PAGEERR', e.message)); p.on('console', m => m.type() === 'error' && console.log('ERR', m.text()));
+const r = await fetch('http://localhost:8099/__rpc', {method: 'POST', body: JSON.stringify({method: 'create', params: {type: 'disk', name: 'My ISO', net: false, file: 'disk.iso', path: '/tmp/t.iso', size: fs.statSync('/tmp/t.iso').size, ram: 512}})}).then(r => r.json()), U = 'http://localhost:8099/disk.html?id=' + r.result.id;
+const txt = () => p.evaluate(() => document.querySelector('#screen .in > div').innerText);
+await p.goto(U); await p.waitForFunction(() => /~ #|\/ #/.test(document.querySelector('#screen .in > div').innerText), null, {timeout: 120000}).catch(() => {}); await p.focus('#kb'); await p.keyboard.type('echo Hi-$((40+2)); uname -r'); await p.click('.keys button:text("Enter")'); await p.waitForTimeout(2500);
+console.log((await txt()).trim().slice(-260)); await p.waitForTimeout(800); await p.screenshot({path: '/tmp/s-disk.png'});
+await p.click('.bar button'); await p.waitForURL(/home/, {timeout: 60000}); await p.goto(U); await p.waitForFunction(() => window.vm); await p.waitForTimeout(1500); console.log('restored:', /Hi-42/.test(await txt())); await b.close(); process.exit();

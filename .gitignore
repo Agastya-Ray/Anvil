@@ -1,0 +1,8 @@
+web/node_modules/
+dl/
+out/
+*.p12
+ios/build/
+ios/*.xcodeproj/
+ios/Dabba/Info.plist
+shots/

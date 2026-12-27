@@ -1,0 +1,37 @@
+name: Build
+on: [push, workflow_dispatch]
+permissions: {contents: read}
+jobs:
+  iphone:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: cd ios && xcodegen generate
+      - run: cd ios && xcodebuild -project Dabba.xcodeproj -scheme Dabba -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - run: mkdir Payload && cp -R ios/build/Build/Products/Release-iphoneos/Dabba.app Payload/ && zip -qry Dabba-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: {name: Dabba-unsigned-ipa, path: Dabba-unsigned.ipa}
+
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y aapt dalvik-exchange apksigner zipalign libandroid-23-java
+      - run: cd web && npm ci
+      - run: DEBUG=1 android/build.sh app && DEBUG=1 android/build.sh apps
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          ram-size: 4096M
+          disk-size: 8G
+          disable-animations: true
+          script: adb install out/Dabba.apk && adb install out/Dabba-Apps.apk && node dev/phone-test.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: android-screenshots, path: shots}

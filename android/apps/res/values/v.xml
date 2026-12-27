@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><resources><color name="ground">#eef3f4</color><style name="T" parent="android:Theme.Material.Light.NoActionBar"><item name="android:windowBackground">@color/ground</item><item name="android:colorAccent">#1c7a4c</item></style><color name="icbg">#c1392b</color></resources>
