@@ -49,7 +49,7 @@ await step('Android apps helper', async () => {
   ok('an app is copied into the space', /Done\. It is/.test(ui())); press(/^Done$/); await wait(3000);
   const inUser = () => adb('shell', 'pm', 'list', 'packages', '--user', uid, 'in.dabba.app'); ok('the copy is really installed there', /in\.dabba\.app$/m.test(inUser()));
   ok('the copy opens', press(/^Dabba$/) && await until(() => adb('shell', 'ps', '-A', '-o', 'USER,NAME').split('\n').some(l => l.startsWith('u' + uid + '_') && / in\.dabba\.app$/.test(l)), 20000));
-  adb('shell', 'am', 'start', '-n', 'in.dabba.apps/.HomeActivity'); await wait(2500); if (!/Delete the space/.test(ui())) adb('shell', 'input', 'swipe', '500', '1800', '500', '600'); await wait(800); press(/^Delete the space$/); await wait(3000); say('delete'); press(/^Delete$/); ok('deleting the space removes it', await until(() => !/:Dabba:/.test(users()), 40000));
+  adb('shell', 'am', 'start', '-n', 'in.dabba.apps/.HomeActivity'); await wait(2500); if (!/Delete the space/.test(ui())) adb('shell', 'input', 'swipe', '500', '1800', '500', '600'); await wait(800); press(/^Delete the space$/); await wait(3000); say('delete'); press(/^delete$/i); ok('deleting the space removes it', await until(() => !/:Dabba:/.test(users()), 40000));
 
 });
 fs.writeFileSync('shots/log.txt', adb('logcat', '-d', '-t', '4000')); console.log(bad ? `${bad} failed` : 'All passed'); process.exit(bad ? 1 : 0);
