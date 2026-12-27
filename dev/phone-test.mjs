@@ -21,6 +21,8 @@ const home = async () => { adb('shell', 'am', 'start', '-n', 'in.dabba.app/.Main
 const boxes = () => JSON.parse(adb('shell', 'run-as', 'in.dabba.app', 'cat', 'files/boxes.json') || '[]');
 const step = async (n, f) => { if (process.env.ONLY && !n.includes(process.env.ONLY)) return; try { await f(); } catch (e) { ok(n + ' (' + e.message + ')', false); } };
 
+// Popups about the emulator's own frozen apps would cover ours. Our own crashes are checked at the end.
+adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1'); adb('logcat', '-G', '16M');
 await step('main app', async () => {
   let h = await home(); ok('home opens and reaches native code', await until(async () => (await h.js("document.querySelector('#count').textContent")).length > 5));
   await h.js("document.querySelector('#add').click()"); await wait(600); await h.js(tap('Linux computer')); const id = (await until(() => boxes()[0])).id; const proc = await slot(id); let b = await page(proc);
@@ -39,7 +41,7 @@ await step('two logins', async () => {
 await step('Android apps helper', async () => {
   const ui = () => { adb('shell', 'uiautomator', 'dump', '/sdcard/u.xml'); return adb('shell', 'cat', '/sdcard/u.xml'); };
   const press = re => { const n = [...ui().matchAll(/<node [^>]*>/g)].map(x => x[0]).find(x => re.test((x.match(/ text="([^"]*)"/) || [])[1] || '') && /enabled="true"/.test(x)); if (!n) return false; const [a, b, c, d] = n.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number); adb('shell', 'input', 'tap', (a + c) / 2 + '', (b + d) / 2 + ''); return true; };
-  adb('shell', 'am', 'start', '-n', 'in.dabba.apps/.HomeActivity'); if (!ok('helper opens', await until(() => /Android apps/.test(ui()), 30000))) console.log(ui().slice(0, 3000), adb('shell', 'dumpsys', 'activity', 'activities').split('\n').filter(l => /Resumed|topResumed/.test(l)).join('\n')); adb('logcat', '-c'); if (!ok('phone allows a space', press(/^Make the space$/i))) return; await wait(6000); 
+  adb('shell', 'am', 'start', '-n', 'in.dabba.apps/.HomeActivity'); if (!ok('helper opens', await until(() => /Android apps/.test(ui()), 30000))) console.log(ui().slice(0, 3000), adb('shell', 'dumpsys', 'activity', 'activities').split('\n').filter(l => /Resumed|topResumed/.test(l)).join('\n')); if (!ok('phone allows a space', press(/^Make the space$/i))) return; await wait(6000); 
   const say = l => console.log(l, JSON.stringify([...ui().matchAll(/ text="([^"]+)"/g)].map(x => x[1]).slice(0, 14))); let last = '';
   const users = () => adb('shell', 'pm', 'list', 'users'); for (let i = 0; i < 40; i++) { await wait(4000); if (i % 4 === 0) shot('setup-' + i); const now = ui().replace(/[\d]/g, ''); if (now !== last) { last = now; say('setup ' + i); } if (/Delete the space/.test(ui())) break; press(/^(accept.*|agree.*|next|continue|done|ok)$/i); }
   adb('shell', 'am', 'start', '-n', 'in.dabba.apps/.HomeActivity'); const made = ok('space is made', await until(() => /Delete the space/.test(ui()), 30000)); console.log(users()); if (!made) { say('helper'); return; }
@@ -52,4 +54,5 @@ await step('Android apps helper', async () => {
   adb('shell', 'am', 'start', '-n', 'in.dabba.apps/.HomeActivity'); await wait(2500); if (!/Delete the space/.test(ui())) adb('shell', 'input', 'swipe', '500', '1800', '500', '600'); await wait(800); press(/^Delete the space$/); await wait(3000); say('delete'); press(/^delete$/i); ok('deleting the space removes it', await until(() => !/:Dabba:/.test(users()), 40000));
 
 });
+{ const l = adb('logcat', '-d', '-b', 'all').split('\n').filter(x => /ANR in in\.dabba|am_anr.*in\.dabba|am_crash.*in\.dabba|Process: in\.dabba|Fatal signal.*in\.dabba/.test(x)); ok('Dabba never crashed or froze', !l.length); if (l.length) console.log(l.slice(0, 20).join('\n')); }
 fs.writeFileSync('shots/log.txt', adb('logcat', '-d', '-t', '4000')); console.log(bad ? `${bad} failed` : 'All passed'); process.exit(bad ? 1 : 0);
