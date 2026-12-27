@@ -51,7 +51,7 @@ public class BoxActivity extends Activity {
   }
   /** Close the box and free its memory straight away. */
   private void leave() {
-    startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finishAndRemoveTask(); if (relay != null) relay.close();
+    if (front) startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); /* not if the person already moved to another app */ finishAndRemoveTask(); if (relay != null) relay.close();
     new Handler().postDelayed(new Runnable() { public void run() { Process.killProcess(Process.myPid()); } }, 300);
   }
   private void download(String u, String ua, String cd, String mt) {
@@ -123,6 +123,8 @@ public class BoxActivity extends Activity {
     if (web == null) { finish(); return; } if (full != null) { root.removeView(full); full = null; fullDone.onCustomViewHidden(); bars(true); return; }
     if (own) web.back(new Runnable() { public void run() { leave(); } }); else if (web.view.canGoBack()) web.view.goBack(); else leave();
   }
-  @Override protected void onStop() { super.onStop(); CookieManager.getInstance().flush(); }
+  private boolean front = true;
+  @Override protected void onResume() { super.onResume(); front = true; }
+  @Override protected void onStop() { front = false; super.onStop(); CookieManager.getInstance().flush(); }
   @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); }
 }
