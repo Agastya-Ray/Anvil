@@ -39,7 +39,9 @@ await step('two logins', async () => {
 });
 // The space needs Android's own setup screens, so press whatever moves it forward and photograph each step.
 await step('Android apps helper', async () => {
-  const ui = () => { adb('shell', 'uiautomator', 'dump', '/sdcard/u.xml'); return adb('shell', 'cat', '/sdcard/u.xml'); };
+  const dump = () => { adb('shell', 'uiautomator', 'dump', '/sdcard/u.xml'); return adb('shell', 'cat', '/sdcard/u.xml'); };
+  // The slow emulator's own apps freeze now and then. Tap that popup away, but never one about Dabba.
+  const ui = () => { for (let i = 0; i < 4; i++) { const x = dump(), m = x.match(/ text="([^"]*) (?:isn.t responding|keeps stopping)"/); if (!m || /dabba/i.test(m[1])) return x; const b = [...x.matchAll(/<node [^>]*>/g)].map(n => n[0]).find(n => / text="(Close app|Wait)"/.test(n)); if (!b) return x; console.log('emulator popup:', m[1]); const [l, t, r, d] = b.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number); adb('shell', 'input', 'tap', (l + r) / 2 + '', (t + d) / 2 + ''); execFileSync('sleep', ['1']); } return dump(); };
   const press = re => { const n = [...ui().matchAll(/<node [^>]*>/g)].map(x => x[0]).find(x => re.test((x.match(/ text="([^"]*)"/) || [])[1] || '') && /enabled="true"/.test(x)); if (!n) return false; const [a, b, c, d] = n.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number); adb('shell', 'input', 'tap', (a + c) / 2 + '', (b + d) / 2 + ''); return true; };
   adb('shell', 'am', 'start', '-n', 'in.dabba.apps/.HomeActivity'); if (!ok('helper opens', await until(() => /Android apps/.test(ui()), 30000))) console.log(ui().slice(0, 3000), adb('shell', 'dumpsys', 'activity', 'activities').split('\n').filter(l => /Resumed|topResumed/.test(l)).join('\n')); if (!ok('phone allows a space', press(/^Make the space$/i))) return; await wait(6000); 
   const say = l => console.log(l, JSON.stringify([...ui().matchAll(/ text="([^"]+)"/g)].map(x => x[1]).slice(0, 14))); let last = '';
