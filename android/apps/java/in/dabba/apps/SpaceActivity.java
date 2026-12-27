@@ -18,12 +18,19 @@ public class SpaceActivity extends Activity {
     super.onCreate(b); current = this; Ui.bars(this, 0); LinearLayout l = Ui.column(this); l.setGravity(Gravity.CENTER); setContentView(l); msg = Ui.text(this, "Working…", 19, Ui.ink(this), true); msg.setGravity(Gravity.CENTER); l.addView(msg);
     done = Ui.button(this, "Done", Ui.ink(this), Ui.dark(this) ? 0xff131c22 : 0xffeef3f4, new View.OnClickListener() { public void onClick(View v) { finish(); } }); done.setVisibility(View.GONE); l.addView(done);
     if (!Admin.inSpace(this)) { finish(); return; } if (b != null) { finish(); return; } final Intent i = getIntent(); String op = String.valueOf(i.getStringExtra("op"));
-    if (op.equals("install") || op.equals("clone")) { say("Copying into the space…", false); new Thread(new Runnable() { public void run() { try { install(i); } catch (final Exception e) { post(e.getMessage() == null ? "That file could not be read." : e.getMessage()); } } }).start(); }
+    if (op.equals("install") || op.equals("clone")) begin();
     else if (op.equals("system")) { try { Admin.dpm(this).enableSystemApp(Admin.me(this), i.getStringExtra("pkg")); say("Done. It is in the space now.", true); } catch (RuntimeException e) { say("The phone does not allow a second copy of this app.", true); } }
     else if (op.equals("remove")) { say("Removing…", false); getPackageManager().getPackageInstaller().uninstall(i.getStringExtra("pkg"), result(1, true)); }
     else if (op.equals("wipe")) new AlertDialog.Builder(this).setMessage("Delete the space and every app and file in it? This cannot be undone.").setCancelable(false).setNegativeButton("Keep it", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { finish(); } }).setPositiveButton("Delete", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { Admin.dpm(SpaceActivity.this).wipeData(0); } }).show();
     else finish();
   }
+  /** Android wants a one-time OK before an app may install others, so ask for that first and then carry on. */
+  private void begin() {
+    if (canInstall()) { say("Copying into the space…", false); new Thread(new Runnable() { public void run() { try { install(getIntent()); } catch (final Exception e) { post(e.getMessage() == null ? "That file could not be read." : e.getMessage()); } } }).start(); return; }
+    say("Allow Dabba Apps to install apps in the space. You only do this once.", true); done.setText("Open settings"); done.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { startActivityForResult(new Intent("android.settings.MANAGE_UNKNOWN_APP_SOURCES", Uri.parse("package:" + getPackageName())), 1); } });
+  }
+  private boolean canInstall() { try { return (Boolean) android.content.pm.PackageManager.class.getMethod("canRequestPackageInstalls").invoke(getPackageManager()); } catch (Exception e) { return true; } }
+  @Override protected void onActivityResult(int c, int r, Intent d) { if (c == 1 && canInstall()) { done.setText("Done"); done.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { finish(); } }); begin(); } }
   @Override protected void onDestroy() { if (current == this) current = null; super.onDestroy(); }
   void say(String s, boolean end) { msg.setText(s); done.setVisibility(end ? View.VISIBLE : View.GONE); }
   private void post(final String s) { runOnUiThread(new Runnable() { public void run() { say(s, true); } }); }
