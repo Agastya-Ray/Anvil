@@ -38,7 +38,7 @@ public class HomeActivity extends Activity {
       boolean ok = allowed(); l.addView(Ui.text(this, ok ? "Make a separate space" : "This phone won't allow a separate space", 24, ink, true));
       l.addView(Ui.text(this, ok ? "Apps in the space get their own logins, files and storage. They can't see your normal apps or photos. Android calls this a work profile, and it stays yours: nobody else can control it." : "Either a work profile already exists, or the phone maker has switched this off for apps like this one. Your phone may have its own version: look for App clone or Private space in Settings.", 17, Ui.soft(this), false));
       if (ok) l.addView(Ui.button(this, "Make the space", ink, onInk, new View.OnClickListener() { public void onClick(View v) {
-        Intent i = new Intent(DevicePolicyManager.ACTION_PROVISION_MANAGED_PROFILE).putExtra(DevicePolicyManager.EXTRA_PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME, Admin.me(HomeActivity.this)).putExtra(DevicePolicyManager.EXTRA_PROVISIONING_SKIP_ENCRYPTION, true);
+        Intent i = new Intent(DevicePolicyManager.ACTION_PROVISION_MANAGED_PROFILE).putExtra(DevicePolicyManager.EXTRA_PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME, Admin.me(HomeActivity.this)).putExtra(DevicePolicyManager.EXTRA_PROVISIONING_SKIP_ENCRYPTION, true).putExtra("android.app.extra.PROVISIONING_ALLOW_OFFLINE", true /* carry on if Google's setup component cannot update */);
         try { startActivityForResult(i, 1); } catch (RuntimeException e) { note = "The phone would not start making the space."; draw(); } } }));
       return;
     }

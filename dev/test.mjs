@@ -10,7 +10,7 @@ const ok = (n, v) => console.log(v ? 'PASS' : 'FAIL', n);
 const vmText = async (s, ms = 60000) => p.waitForFunction(s => term.text().includes(s), s, {timeout: ms}).then(() => true, async () => { console.log((await p.evaluate(() => term.text())).slice(-800)); return false; });
 await p.goto(H); await p.waitForTimeout(400); await shot('empty');
 await p.click('#add'); await p.waitForTimeout(400); await shot('add');
-await p.click('text=Linux computer'); const t0 = Date.now(); await p.waitForURL(/linux/); ok('linux boots', await vmText('are ready.')); console.log('open ms', Date.now() - t0);
+await p.click('text=Linux computer'); const t0 = Date.now(); await p.waitForURL(/linux/); ok('linux boots', await vmText('bash are included.')); console.log('open ms', Date.now() - t0);
 await p.click('#term'); await p.keyboard.type('python3 -c "print(6*7)"; uname -m; date +%Y'); await p.keyboard.press('Enter'); ok('typing + python', await vmText('42\ni686\n' + new Date().getUTCFullYear()));
 await p.keyboard.type('stty size'); await p.keyboard.press('Enter'); const sz = await p.evaluate(() => term.rows + ' ' + term.cols); ok('screen size ' + sz, await vmText('\n' + sz));
 await p.keyboard.type('wget -qO- http://127.0.0.1:1 ; wget -T9 -qO- http://10.9.9.9:8123; echo; echo hi > /root/keep.txt; mkdir /files/d; echo x>/files/a.txt; ls /files'); await p.keyboard.press('Enter'); await p.waitForTimeout(9000); await shot('linux');

@@ -24,7 +24,7 @@ const step = async (n, f) => { if (process.env.ONLY && !n.includes(process.env.O
 await step('main app', async () => {
   let h = await home(); ok('home opens and reaches native code', await until(async () => (await h.js("document.querySelector('#count').textContent")).length > 5));
   await h.js("document.querySelector('#add').click()"); await wait(600); await h.js(tap('Linux computer')); const id = (await until(() => boxes()[0])).id; const proc = await slot(id); let b = await page(proc);
-  ok('Linux boots', await until(() => b.js("!!window.vm && term.text().includes('are ready.')"), 180000));
+  ok('Linux boots', await until(() => b.js("!!window.vm && term.text().includes('bash are included.')"), 180000));
   await b.js("vm.type('python3 -c \"print(6*7)\"; echo kept > /root/k; date +%Y\\r')"); ok('Python runs', await b.has('42\n' + new Date().getUTCFullYear()));
   await b.js("vm.type('apk add --no-cache nano && nano --version | head -1\\r')"); ok('package install over real internet', await b.has('GNU nano, version', 240000));
   await b.js('void dabbaBack()'); ok('closing saves and frees the process', await until(() => !adb('shell', 'pidof', proc), 90000));

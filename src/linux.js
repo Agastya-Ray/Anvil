@@ -14,5 +14,5 @@ let closing;
 window.dabbaBack = async () => { if (menu.close() || closing) return true; closing = true; const s = waiting('Saving your computer'); $('.body').append(s.node); try { await save(); } catch { closing = false; s.done(); return true; } rpc('exit'); return true; };
 try {
   vm = window.vm = await startLinux({box, term, onProgress: w.set}); w.done();
-  vm.type(vm.restored ? '\r' : `clear; echo "Alpine Linux $(cat /etc/alpine-release). Python, git and bash are ready."; echo "${box.net ? 'Add more with: apk add nano gcc nodejs' : 'Internet is off for this box.'}"; echo\r`);
+  vm.type(vm.restored ? '\r' : `clear; echo "Alpine Linux $(cat /etc/alpine-release)"; echo "Python, git and bash are included."; echo "${box.net ? 'Add more with: apk add nano gcc nodejs' : 'Internet is off for this box.'}"; echo\r`);
 } catch (e) { w.fail(e.message || String(e)); }

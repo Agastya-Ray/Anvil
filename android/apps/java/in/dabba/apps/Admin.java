@@ -17,7 +17,7 @@ public class Admin extends DeviceAdminReceiver {
     if (!inSpace(c)) return; DevicePolicyManager d = dpm(c); ComponentName a = me(c); PackageManager pm = c.getPackageManager();
     pm.setComponentEnabledSetting(new ComponentName(c, SpaceActivity.class), PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
     pm.setComponentEnabledSetting(new ComponentName(c, HomeActivity.class), PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
-    IntentFilter f = new IntentFilter(DO); f.addCategory(Intent.CATEGORY_DEFAULT); d.clearCrossProfileIntentFilters(a); d.addCrossProfileIntentFilter(a, f, DevicePolicyManager.FLAG_PARENT_CAN_ACCESS_MANAGED);
+    IntentFilter f = new IntentFilter(DO); f.addCategory(Intent.CATEGORY_DEFAULT); d.clearCrossProfileIntentFilters(a); d.addCrossProfileIntentFilter(a, f, DevicePolicyManager.FLAG_MANAGED_CAN_ACCESS_PARENT); // despite its name: lets the space answer requests sent from the main side
     d.clearUserRestriction(a, UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES); d.setProfileName(a, "Dabba");
     for (String p : new String[]{"com.google.android.gms", "com.google.android.gsf", "com.android.vending"}) try { d.enableSystemApp(a, p); } catch (RuntimeException absent) { /* phone without Google Play */ }
     d.setProfileEnabled(a);
